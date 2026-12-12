@@ -3,6 +3,8 @@ import { CheckCircle2 } from 'lucide-react';
 import { CashboxTab } from './components/CashboxTab';
 import { CheckoutModal } from './components/CheckoutModal';
 import { CurrentlyInsideTab } from './components/CurrentlyInsideTab';
+import { DeleteActiveStudentModal } from './components/DeleteActiveStudentModal';
+import { EditActiveStudentModal } from './components/EditActiveStudentModal';
 import { FastCheckInTab } from './components/FastCheckInTab';
 import { Header } from './components/Header';
 import { LiveStatusBar } from './components/LiveStatusBar';
@@ -30,6 +32,8 @@ export default function App() {
     session: StudentSession;
     mode: 'checkout' | 'edit';
   } | null>(null);
+  const [editActiveTarget, setEditActiveTarget] = useState<StudentSession | null>(null);
+  const [deleteActiveTarget, setDeleteActiveTarget] = useState<StudentSession | null>(null);
 
   const [settingsUnlocked, setSettingsUnlocked] = useState(false);
   const [pendingPinAction, setPendingPinAction] = useState<(() => void) | null>(null);
@@ -204,6 +208,8 @@ export default function App() {
             hasSampleData={hasSampleData}
             now={now}
             onStartCheckout={(session) => setCheckoutTarget({ session, mode: 'checkout' })}
+            onStartEditActive={(session) => setEditActiveTarget(session)}
+            onStartDeleteActive={(session) => setDeleteActiveTarget(session)}
             onGoToCheckIn={() => handleSelectTab('checkin')}
             onClearSampleData={async () => {
               await store.clearSampleData();
@@ -270,6 +276,36 @@ export default function App() {
           now={now}
           onConfirm={handleConfirmPayment}
           onClose={() => setCheckoutTarget(null)}
+        />
+      )}
+
+      {/* Edit Active Student Modal */}
+      {editActiveTarget && (
+        <EditActiveStudentModal
+          t={t}
+          settings={store.settings}
+          session={editActiveTarget}
+          onSave={async (updates) => {
+            await store.editActiveStudent(editActiveTarget.id, updates);
+            showToast(t.inside.editedToast(updates.studentName.trim()));
+            setEditActiveTarget(null);
+          }}
+          onClose={() => setEditActiveTarget(null)}
+        />
+      )}
+
+      {/* Delete Active Student Confirmation Modal */}
+      {deleteActiveTarget && (
+        <DeleteActiveStudentModal
+          t={t}
+          session={deleteActiveTarget}
+          onConfirm={async () => {
+            const removedName = deleteActiveTarget.studentName;
+            await store.deleteActiveStudent(deleteActiveTarget.id);
+            showToast(t.inside.deletedToast(removedName));
+            setDeleteActiveTarget(null);
+          }}
+          onClose={() => setDeleteActiveTarget(null)}
         />
       )}
 

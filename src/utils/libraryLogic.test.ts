@@ -15,7 +15,9 @@ import {
   getCapacityStatus,
   getCsvFilename,
   getTodayDayKey,
+  hasActiveDuplicateName,
   hashPin,
+  isValidAppsScriptUrl,
   isValidPinFormat,
   searchStudentDirectory,
   upsertStudentDirectory,
@@ -214,4 +216,30 @@ test('returning student directory deduplicates, preserves saved phones, and sear
   assert.equal(arHamzaMatches.length, 1);
   assert.equal(arHamzaMatches[0].phone, '0911002233');
 });
+
+test('hasActiveDuplicateName detects active duplicates in EN/AR and ignores checked-out students', () => {
+  const samples = createSampleSessions(1_700_000_000_000);
+
+  // Active student matches regardless of case or extra spaces
+  assert.equal(hasActiveDuplicateName(samples, 'ahmed al-amin'), true);
+  assert.equal(hasActiveDuplicateName(samples, '  Ahmed   Al-Amin  '), true);
+
+  // Active Arabic student matches with teh-marbuta / heh normalization
+  assert.equal(hasActiveDuplicateName(samples, 'ساره محمد عثمان'), true);
+
+  // Checked-out completed student does NOT trigger duplicate warning
+  assert.equal(hasActiveDuplicateName(samples, 'Mustafa Hassan'), false);
+
+  // Unrelated or partial name does NOT trigger duplicate warning
+  assert.equal(hasActiveDuplicateName(samples, 'Ahmed'), false);
+  assert.equal(hasActiveDuplicateName(samples, '   '), false);
+});
+
+test('isValidAppsScriptUrl accepts http(s) URLs and rejects invalid values', () => {
+  assert.equal(isValidAppsScriptUrl('https://script.google.com/macros/s/abc123/exec'), true);
+  assert.equal(isValidAppsScriptUrl(''), false);
+  assert.equal(isValidAppsScriptUrl('not-a-url'), false);
+  assert.equal(isValidAppsScriptUrl('javascript:alert(1)'), false);
+});
+
 

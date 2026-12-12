@@ -3,6 +3,7 @@ import type { User } from 'firebase/auth';
 import {
   Cloud,
   CloudOff,
+  Link2,
   Lock,
   Plus,
   RotateCcw,
@@ -17,6 +18,7 @@ import type { Translations } from '../utils/i18n';
 import {
   BLUEPRINT_LIMITS,
   hashPin,
+  isValidAppsScriptUrl,
   isValidPinFormat,
 } from '../utils/libraryLogic';
 
@@ -66,6 +68,8 @@ export function SettingsTab({
   const [newPin, setNewPin] = useState('');
   const [pinError, setPinError] = useState<string | null>(null);
   const [confirmClearDirectory, setConfirmClearDirectory] = useState(false);
+  const [appsScriptDraft, setAppsScriptDraft] = useState(settings.appsScriptUrl || '');
+  const [appsScriptError, setAppsScriptError] = useState<string | null>(null);
 
   if (isLocked) {
     return (
@@ -150,6 +154,31 @@ export function SettingsTab({
   const handleRemovePin = async () => {
     await onUpdateSettings({ pinHash: '' });
     onToast(t.settings.pinRemovedToast);
+  };
+
+  const handleSaveAppsScriptUrl = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const trimmed = appsScriptDraft.trim();
+    if (!trimmed) {
+      setAppsScriptError(null);
+      await onUpdateSettings({ appsScriptUrl: '' });
+      onToast(t.settings.appsScriptClearedToast);
+      return;
+    }
+    if (!isValidAppsScriptUrl(trimmed)) {
+      setAppsScriptError(t.settings.appsScriptInvalid);
+      return;
+    }
+    setAppsScriptError(null);
+    await onUpdateSettings({ appsScriptUrl: trimmed });
+    onToast(t.settings.appsScriptSavedToast);
+  };
+
+  const handleClearAppsScriptUrl = async () => {
+    setAppsScriptDraft('');
+    setAppsScriptError(null);
+    await onUpdateSettings({ appsScriptUrl: '' });
+    onToast(t.settings.appsScriptClearedToast);
   };
 
   return (
@@ -433,6 +462,61 @@ export function SettingsTab({
                 {t.settings.cloudSignIn}
               </button>
             )}
+          </div>
+
+          {/* Optional Google Apps Script Webhook URL */}
+          <div className="bg-white dark:bg-[#1E293B] border border-[#E2E8F0] dark:border-slate-700/70 rounded-2xl p-5 sm:p-6 space-y-3.5 shadow-sm shadow-slate-900/[0.04] dark:shadow-black/20">
+            <div className="flex items-start gap-3">
+              <Link2 className="w-5 h-5 text-[#D97706] dark:text-[#F59E0B] shrink-0 mt-0.5" aria-hidden="true" />
+              <div>
+                <h2 className="text-base font-bold text-[#0F172A] dark:text-white">
+                  {t.settings.appsScriptTitle}
+                </h2>
+                <p className="mt-1 text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+                  {t.settings.appsScriptDesc}
+                </p>
+              </div>
+            </div>
+
+            <form onSubmit={handleSaveAppsScriptUrl} className="space-y-2.5">
+              <input
+                type="url"
+                dir="ltr"
+                aria-label={t.settings.appsScriptTitle}
+                maxLength={BLUEPRINT_LIMITS.APPS_SCRIPT_URL_MAX}
+                value={appsScriptDraft}
+                onChange={(e) => {
+                  setAppsScriptDraft(e.target.value);
+                  if (appsScriptError) setAppsScriptError(null);
+                }}
+                placeholder={t.settings.appsScriptPlaceholder}
+                className="w-full min-h-[44px] px-3.5 py-2 rounded-xl bg-[#F8FAFC] dark:bg-[#0F172A] border border-[#E2E8F0] dark:border-slate-700 font-mono-num text-xs text-[#0F172A] dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#D97706] dark:focus:ring-[#F59E0B]"
+              />
+
+              {appsScriptError && (
+                <p role="alert" className="text-xs font-medium text-[#DC2626] dark:text-red-400">
+                  {appsScriptError}
+                </p>
+              )}
+
+              <div className="flex items-center gap-2">
+                <button
+                  type="submit"
+                  className="flex-1 min-h-[42px] px-4 py-2 rounded-xl bg-[#0F172A] hover:bg-slate-800 dark:bg-[#F59E0B] dark:hover:bg-amber-400 active:scale-[0.98] text-white dark:text-[#0F172A] text-xs sm:text-sm font-bold transition-all cursor-pointer"
+                >
+                  {t.settings.appsScriptSaveButton}
+                </button>
+                {settings.appsScriptUrl && (
+                  <button
+                    type="button"
+                    onClick={() => void handleClearAppsScriptUrl()}
+                    className="min-h-[42px] px-3.5 py-2 rounded-xl border border-[#E2E8F0] dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs sm:text-sm font-semibold transition-all cursor-pointer"
+                  >
+                    {t.settings.appsScriptClearButton}
+                  </button>
+                )}
+              </div>
+            </form>
           </div>
 
           {/* Returning Student Directory Management */}

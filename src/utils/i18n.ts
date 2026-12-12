@@ -46,6 +46,10 @@ export interface Translations {
     viewAllInside: string;
     returningSuggestionsLabel: string;
     returningBadge: string;
+    duplicateTitle: string;
+    duplicateMessage: string;
+    duplicateCancel: string;
+    duplicateAddAnyway: string;
   };
   qrModal: {
     title: string;
@@ -75,6 +79,15 @@ export interface Translations {
     estimatedFee: string;
     seatPrefix: string;
     checkoutButton: string;
+    editButtonAria: (name: string) => string;
+    deleteButtonAria: (name: string) => string;
+    editModalTitle: string;
+    saveChangesButton: string;
+    editedToast: (name: string) => string;
+    deleteDialogTitle: string;
+    deleteDialogMessage: (name: string) => string;
+    deleteConfirmButton: string;
+    deletedToast: (name: string) => string;
     sampleTag: string;
     clearSampleBanner: string;
     clearSampleButton: string;
@@ -182,6 +195,14 @@ export interface Translations {
     clearDirectoryButton: string;
     clearDirectoryConfirm: string;
     directoryClearedToast: string;
+    appsScriptTitle: string;
+    appsScriptDesc: string;
+    appsScriptPlaceholder: string;
+    appsScriptSaveButton: string;
+    appsScriptClearButton: string;
+    appsScriptInvalid: string;
+    appsScriptSavedToast: string;
+    appsScriptClearedToast: string;
     savedToast: string;
   };
   pinModal: {
@@ -241,6 +262,10 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       viewAllInside: 'View all inside',
       returningSuggestionsLabel: 'Returning student suggestions',
       returningBadge: 'Returning',
+      duplicateTitle: 'Student Already Checked In',
+      duplicateMessage: 'This student is already checked in. Add anyway?',
+      duplicateCancel: 'Cancel',
+      duplicateAddAnyway: 'Add Anyway',
     },
     qrModal: {
       title: 'Student QR Self-Check-In',
@@ -270,6 +295,16 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       estimatedFee: 'Current Fee',
       seatPrefix: 'Seat',
       checkoutButton: 'Checkout & Pay',
+      editButtonAria: (name) => `Edit ${name}`,
+      deleteButtonAria: (name) => `Delete ${name}`,
+      editModalTitle: 'Edit Active Student',
+      saveChangesButton: 'Save Changes',
+      editedToast: (name) => `Updated ${name}`,
+      deleteDialogTitle: 'Remove Student',
+      deleteDialogMessage: (name) =>
+        `Remove ${name} from currently inside? This will not be counted in checkout or cashbox.`,
+      deleteConfirmButton: 'Remove',
+      deletedToast: (name) => `Removed ${name}`,
       sampleTag: 'Demo',
       clearSampleBanner: 'Demo sample students are loaded for quick testing.',
       clearSampleButton: 'Clear Sample Data',
@@ -380,6 +415,14 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       clearDirectoryButton: 'Clear Directory',
       clearDirectoryConfirm: 'Confirm Clear',
       directoryClearedToast: 'Student directory cleared',
+      appsScriptTitle: 'Google Apps Script Webhook',
+      appsScriptDesc: 'Optional — paste your Web App URL to POST edit and delete sync events across devices.',
+      appsScriptPlaceholder: 'https://script.google.com/macros/s/.../exec',
+      appsScriptSaveButton: 'Save URL',
+      appsScriptClearButton: 'Disconnect',
+      appsScriptInvalid: 'Please enter a valid http(s) Web App URL.',
+      appsScriptSavedToast: 'Google Apps Script URL saved',
+      appsScriptClearedToast: 'Google Apps Script URL removed',
       savedToast: 'Settings saved',
     },
     pinModal: {
@@ -437,6 +480,10 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       viewAllInside: 'عرض كل الموجودين',
       returningSuggestionsLabel: 'اقتراحات الطلاب المسجلين سابقاً',
       returningBadge: 'مسجل سابقاً',
+      duplicateTitle: 'تنبيه تسجيل مكرر',
+      duplicateMessage: 'هذا الطالب مسجل دخول حالياً، هل تريد إضافته مرة أخرى؟',
+      duplicateCancel: 'إلغاء',
+      duplicateAddAnyway: 'إضافة على أي حال',
     },
     qrModal: {
       title: 'وضع الباركود للتسجيل الذاتي',
@@ -466,6 +513,16 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       estimatedFee: 'المبلغ المستحق',
       seatPrefix: 'مقعد',
       checkoutButton: 'خروج ودفع',
+      editButtonAria: (name) => `تعديل ${name}`,
+      deleteButtonAria: (name) => `حذف ${name}`,
+      editModalTitle: 'تعديل بيانات الطالب',
+      saveChangesButton: 'حفظ التعديلات',
+      editedToast: (name) => `تم تحديث بيانات ${name}`,
+      deleteDialogTitle: 'تأكيد الحذف',
+      deleteDialogMessage: (name) =>
+        `هل أنت متأكد من حذف ${name}؟ لن يتم احتسابه في الصندوق أو الخروج.`,
+      deleteConfirmButton: 'حذف',
+      deletedToast: (name) => `تم حذف ${name}`,
       sampleTag: 'تجريبي',
       clearSampleBanner: 'توجد بيانات تجريبية جاهزة للمعاينة السريعة.',
       clearSampleButton: 'مسح البيانات التجريبية',
@@ -576,6 +633,14 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       clearDirectoryButton: 'مسح الدليل',
       clearDirectoryConfirm: 'تأكيد المسح',
       directoryClearedToast: 'تم مسح دليل الطلاب',
+      appsScriptTitle: 'ربط Google Apps Script (اختياري)',
+      appsScriptDesc: 'ألصق رابط Web App لإرسال تحديثات التعديل والحذف (POST) للمزامنة بين الأجهزة.',
+      appsScriptPlaceholder: 'https://script.google.com/macros/s/.../exec',
+      appsScriptSaveButton: 'حفظ الرابط',
+      appsScriptClearButton: 'إلغاء الربط',
+      appsScriptInvalid: 'الرجاء إدخال رابط Web App صحيح يبدأ بـ https://',
+      appsScriptSavedToast: 'تم حفظ رابط Google Apps Script',
+      appsScriptClearedToast: 'تم إزالة رابط Google Apps Script',
       savedToast: 'تم حفظ الإعدادات',
     },
     pinModal: {

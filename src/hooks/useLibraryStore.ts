@@ -40,6 +40,7 @@ import {
   generateArchiveId,
   generateSessionId,
   getTodayDayKey,
+  postToAppsScript,
   sanitizeText,
   upsertStudentDirectory,
 } from '../utils/libraryLogic';
@@ -102,6 +103,7 @@ function loadInitialSettings(): LibrarySettings {
         ? saved.universities.slice(0, BLUEPRINT_LIMITS.UNIVERSITIES_MAX_COUNT)
         : DEFAULT_SETTINGS.universities,
     pinHash: typeof saved.pinHash === 'string' ? saved.pinHash : '',
+    appsScriptUrl: typeof saved.appsScriptUrl === 'string' ? saved.appsScriptUrl : '',
   };
   writeLocalJson(STORAGE_KEYS.settings, clean);
   return clean;
@@ -261,6 +263,7 @@ export function useLibraryStore() {
             currency: sanitizeText(currentSettings.currency, BLUEPRINT_LIMITS.CURRENCY_MAX) || 'SDG',
             universities: currentSettings.universities.slice(0, BLUEPRINT_LIMITS.UNIVERSITIES_MAX_COUNT),
             pinHash: currentSettings.pinHash || '',
+            appsScriptUrl: sanitizeText(currentSettings.appsScriptUrl || '', BLUEPRINT_LIMITS.APPS_SCRIPT_URL_MAX),
             createdAt: serverTimestamp(),
             updatedAt: serverTimestamp(),
           });
@@ -318,6 +321,7 @@ export function useLibraryStore() {
               ? (d.universities as string[])
               : DEFAULT_SETTINGS.universities,
             pinHash: typeof d.pinHash === 'string' ? d.pinHash : '',
+            appsScriptUrl: typeof d.appsScriptUrl === 'string' ? d.appsScriptUrl : '',
           };
           setSettingsState(next);
           writeLocalJson(STORAGE_KEYS.settings, next);
@@ -494,6 +498,10 @@ export function useLibraryStore() {
           .map((u) => sanitizeText(u, BLUEPRINT_LIMITS.UNIVERSITY_MAX))
           .filter(Boolean)
           .slice(0, BLUEPRINT_LIMITS.UNIVERSITIES_MAX_COUNT),
+        appsScriptUrl: sanitizeText(
+          patch.appsScriptUrl ?? settingsRef.current.appsScriptUrl ?? '',
+          BLUEPRINT_LIMITS.APPS_SCRIPT_URL_MAX,
+        ),
       };
 
       setSettingsState(merged);
@@ -509,6 +517,7 @@ export function useLibraryStore() {
             currency: merged.currency,
             universities: merged.universities,
             pinHash: merged.pinHash,
+            appsScriptUrl: merged.appsScriptUrl ?? '',
             updatedAt: serverTimestamp(),
           });
         } catch (err) {
@@ -726,6 +735,80 @@ export function useLibraryStore() {
     [uid, cloudReady],
   );
 
+  const editActiveStudent = useCallback(
+    async (
+      sessionId: string,
+      updates: { studentName: string; university: string; phone: string },
+    ) => {
+      const cleanName = sanitizeText(updates.studentName, BLUEPRINT_LIMITS.STUDENT_NAME_MAX);
+      const cleanUni = sanitizeText(updates.university, BLUEPRINT_LIMITS.UNIVERSITY_MAX);
+      const cleanPhone = sanitizeText(updates.phone, BLUEPRINT_LIMITS.PHONE_MAX);
+
+      setSessionsState((prev) => {
+        const next = prev.map((s) =>
+          s.id === sessionId
+            ? {
+                ...s,
+                studentName: cleanName,
+                university: cleanUni,
+                phone: cleanPhone,
+              }
+            : s,
+        );
+        writeLocalJson(STORAGE_KEYS.sessions, next);
+        return next;
+      });
+
+      if (uid && cloudReady) {
+        const path = `libraries/${uid}/sessions/${sessionId}`;
+        try {
+          await updateDoc(doc(db, 'libraries', uid, 'sessions', sessionId), {
+            studentName: cleanName,
+            university: cleanUni,
+            phone: cleanPhone,
+            updatedAt: serverTimestamp(),
+          });
+        } catch (err) {
+          handleFirestoreError(err, OperationType.UPDATE, path);
+        }
+      }
+
+      void postToAppsScript(settingsRef.current.appsScriptUrl, {
+        action: 'edit',
+        id: sessionId,
+        name: cleanName,
+        university: cleanUni,
+        phone: cleanPhone,
+      });
+    },
+    [uid, cloudReady],
+  );
+
+  const deleteActiveStudent = useCallback(
+    async (sessionId: string) => {
+      setSessionsState((prev) => {
+        const next = prev.filter((s) => s.id !== sessionId);
+        writeLocalJson(STORAGE_KEYS.sessions, next);
+        return next;
+      });
+
+      if (uid && cloudReady) {
+        const path = `libraries/${uid}/sessions/${sessionId}`;
+        try {
+          await deleteDoc(doc(db, 'libraries', uid, 'sessions', sessionId));
+        } catch (err) {
+          handleFirestoreError(err, OperationType.DELETE, path);
+        }
+      }
+
+      void postToAppsScript(settingsRef.current.appsScriptUrl, {
+        action: 'delete',
+        id: sessionId,
+      });
+    },
+    [uid, cloudReady],
+  );
+
   const clearSampleData = useCallback(async () => {
     const sampleIds = sessionsRef.current.filter((s) => s.isSample).map((s) => s.id);
     setSessionsState((prev) => {
@@ -878,6 +961,8 @@ export function useLibraryStore() {
     updateSettings,
     checkInStudent,
     checkoutStudent,
+    editActiveStudent,
+    deleteActiveStudent,
     editCompletedPayment,
     undoCheckout,
     clearSampleData,

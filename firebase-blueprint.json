@@ -38,6 +38,11 @@
           "maxLength": 64,
           "description": "Optional hashed 4-digit cashier PIN for locking Settings and Close Day."
         },
+        "appsScriptUrl": {
+          "type": "string",
+          "maxLength": 512,
+          "description": "Optional Google Apps Script Web App URL for cross-device POST sync."
+        },
         "currentDayKey": {
           "type": "string",
           "maxLength": 16,

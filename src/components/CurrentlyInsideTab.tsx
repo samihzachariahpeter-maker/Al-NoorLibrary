@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Clock, LogOut, Search, Trash2, UserPlus, X } from 'lucide-react';
+import { Clock, LogOut, Pencil, Phone, Search, Trash2, UserPlus, X } from 'lucide-react';
 import type { Language, LibrarySettings, StudentSession } from '../types';
 import type { Translations } from '../utils/i18n';
 import {
@@ -17,6 +17,8 @@ interface CurrentlyInsideTabProps {
   hasSampleData: boolean;
   now: number;
   onStartCheckout: (session: StudentSession) => void;
+  onStartEditActive: (session: StudentSession) => void;
+  onStartDeleteActive: (session: StudentSession) => void;
   onGoToCheckIn: () => void;
   onClearSampleData: () => void;
 }
@@ -29,6 +31,8 @@ export function CurrentlyInsideTab({
   hasSampleData,
   now,
   onStartCheckout,
+  onStartEditActive,
+  onStartDeleteActive,
   onGoToCheckIn,
   onClearSampleData,
 }: CurrentlyInsideTabProps) {
@@ -41,7 +45,8 @@ export function CurrentlyInsideTab({
       (s) =>
         s.studentName.toLowerCase().includes(q) ||
         s.university.toLowerCase().includes(q) ||
-        s.seatNumber.toLowerCase().includes(q),
+        s.seatNumber.toLowerCase().includes(q) ||
+        s.phone.toLowerCase().includes(q),
     );
   }, [activeSessions, searchQuery]);
 
@@ -132,7 +137,7 @@ export function CurrentlyInsideTab({
             return (
               <div
                 key={session.id}
-                className="p-4 sm:px-6 sm:py-4.5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition-colors"
+                className="p-4 sm:px-6 sm:py-4.5 flex flex-col lg:flex-row lg:items-center justify-between gap-3.5 sm:gap-4 hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition-colors"
               >
                 {/* Left: Bold Name, Muted University Badge & Metadata */}
                 <div className="min-w-0 flex-1">
@@ -159,6 +164,17 @@ export function CurrentlyInsideTab({
                         </span>
                       </span>
                     )}
+                    {session.phone && (
+                      <>
+                        <span aria-hidden="true" className="text-slate-300 dark:text-slate-600">
+                          ·
+                        </span>
+                        <span dir="ltr" className="inline-flex items-center gap-1 text-xs tabular-nums text-slate-600 dark:text-slate-300">
+                          <Phone className="w-3 h-3 text-slate-400 shrink-0" aria-hidden="true" />
+                          <span>{session.phone}</span>
+                        </span>
+                      </>
+                    )}
                     <span aria-hidden="true" className="text-slate-300 dark:text-slate-600">
                       ·
                     </span>
@@ -168,9 +184,9 @@ export function CurrentlyInsideTab({
                   </div>
                 </div>
 
-                {/* Right: Live Duration, Fee, Prominent One-Tap Checkout CTA */}
-                <div className="flex items-center justify-between sm:justify-end gap-3 sm:gap-6 shrink-0">
-                  <div className="flex items-center gap-4 sm:gap-5 min-w-0">
+                {/* Right: Live Duration, Fee, Edit, Delete, Checkout CTA */}
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between lg:justify-end gap-3 sm:gap-5 shrink-0">
+                  <div className="flex items-center gap-5 min-w-0">
                     <div className="shrink-0">
                       <div className="text-[11px] text-slate-500 dark:text-slate-400 flex items-center gap-1">
                         <Clock className="w-3 h-3 text-slate-400" aria-hidden="true" />
@@ -191,15 +207,37 @@ export function CurrentlyInsideTab({
                     </div>
                   </div>
 
-                  <button
-                    type="button"
-                    onClick={() => onStartCheckout(session)}
-                    aria-label={`${t.inside.checkoutButton} — ${session.studentName}`}
-                    className="min-h-[42px] sm:min-h-[46px] px-3.5 sm:px-4.5 py-2 sm:py-2.5 rounded-xl bg-[#0F172A] hover:bg-slate-800 active:scale-[0.98] dark:bg-[#F59E0B] dark:hover:bg-amber-400 text-white dark:text-[#0F172A] text-xs sm:text-sm font-bold inline-flex items-center gap-1.5 sm:gap-2 whitespace-nowrap shrink-0 shadow-xs transition-all duration-150 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D97706]"
-                  >
-                    <LogOut className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0 rtl:rotate-180" aria-hidden="true" />
-                    <span>{t.inside.checkoutButton}</span>
-                  </button>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => onStartEditActive(session)}
+                      aria-label={t.inside.editButtonAria(session.studentName)}
+                      title={t.inside.editButtonAria(session.studentName)}
+                      className="min-h-[42px] min-w-[42px] px-2.5 rounded-xl border border-[#E2E8F0] dark:border-slate-700 bg-[#F8FAFC] dark:bg-[#0F172A] text-slate-700 dark:text-slate-200 hover:border-[#D97706]/60 hover:text-[#D97706] dark:hover:text-[#F59E0B] active:scale-95 flex items-center justify-center transition-all cursor-pointer"
+                    >
+                      <Pencil className="w-4 h-4 shrink-0" aria-hidden="true" />
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => onStartDeleteActive(session)}
+                      aria-label={t.inside.deleteButtonAria(session.studentName)}
+                      title={t.inside.deleteButtonAria(session.studentName)}
+                      className="min-h-[42px] min-w-[42px] px-2.5 rounded-xl border border-[#E2E8F0] dark:border-slate-700 bg-[#F8FAFC] dark:bg-[#0F172A] text-slate-600 dark:text-slate-300 hover:border-red-300 dark:hover:border-red-800 hover:bg-red-50/70 dark:hover:bg-red-950/40 hover:text-[#DC2626] dark:hover:text-red-400 active:scale-95 flex items-center justify-center transition-all cursor-pointer"
+                    >
+                      <Trash2 className="w-4 h-4 shrink-0" aria-hidden="true" />
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => onStartCheckout(session)}
+                      aria-label={`${t.inside.checkoutButton} — ${session.studentName}`}
+                      className="flex-1 sm:flex-initial min-h-[42px] sm:min-h-[46px] px-3.5 sm:px-4.5 py-2 sm:py-2.5 rounded-xl bg-[#0F172A] hover:bg-slate-800 active:scale-[0.98] dark:bg-[#F59E0B] dark:hover:bg-amber-400 text-white dark:text-[#0F172A] text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-1.5 sm:gap-2 whitespace-nowrap shrink-0 shadow-xs transition-all duration-150 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D97706]"
+                    >
+                      <LogOut className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0 rtl:rotate-180" aria-hidden="true" />
+                      <span>{t.inside.checkoutButton}</span>
+                    </button>
+                  </div>
                 </div>
               </div>
             );
@@ -209,3 +247,4 @@ export function CurrentlyInsideTab({
     </div>
   );
 }
+

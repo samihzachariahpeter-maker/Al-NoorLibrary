@@ -12,6 +12,7 @@ import {
   BLUEPRINT_LIMITS,
   formatDuration,
   formatTimeClock,
+  hasActiveDuplicateName,
   searchStudentDirectory,
   validateCheckInInput,
 } from '../utils/libraryLogic';
@@ -56,6 +57,12 @@ export function FastCheckInTab({
   const [submitting, setSubmitting] = useState(false);
   const [isSuggestionsOpen, setIsSuggestionsOpen] = useState(false);
   const [highlightedIndex, setHighlightedIndex] = useState(-1);
+  const [pendingDuplicate, setPendingDuplicate] = useState<{
+    studentName: string;
+    university: string;
+    seatNumber: string;
+    phone: string;
+  } | null>(null);
 
   const nameInputRef = useRef<HTMLInputElement>(null);
   const autocompleteRef = useRef<HTMLDivElement>(null);
@@ -131,6 +138,30 @@ export function FastCheckInTab({
     setError(null);
   };
 
+  const performCheckIn = async (payload: {
+    studentName: string;
+    university: string;
+    seatNumber: string;
+    phone: string;
+  }) => {
+    setSubmitting(true);
+    try {
+      await onCheckIn(payload);
+      setStudentName('');
+      setSeatNumber('');
+      setPhone('');
+      setIsSuggestionsOpen(false);
+      setHighlightedIndex(-1);
+      setPendingDuplicate(null);
+      if (isOtherUni) {
+        setOtherUniText('');
+      }
+      nameInputRef.current?.focus();
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const validation = validateCheckInInput({
@@ -150,26 +181,19 @@ export function FastCheckInTab({
     }
 
     setError(null);
-    setSubmitting(true);
-    try {
-      await onCheckIn({
-        studentName,
-        university: effectiveUniversity,
-        seatNumber,
-        phone,
-      });
-      setStudentName('');
-      setSeatNumber('');
-      setPhone('');
-      setIsSuggestionsOpen(false);
-      setHighlightedIndex(-1);
-      if (isOtherUni) {
-        setOtherUniText('');
-      }
-      nameInputRef.current?.focus();
-    } finally {
-      setSubmitting(false);
+    const payload = {
+      studentName,
+      university: effectiveUniversity,
+      seatNumber,
+      phone,
+    };
+
+    if (hasActiveDuplicateName(activeSessions, studentName)) {
+      setPendingDuplicate(payload);
+      return;
     }
+
+    await performCheckIn(payload);
   };
 
   const recentArrivals = activeSessions.slice(0, 4);
@@ -515,6 +539,54 @@ export function FastCheckInTab({
           )}
         </div>
       </div>
+
+      {/* Duplicate Active Student Warning Prompt */}
+      {pendingDuplicate && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="duplicate-checkin-title"
+          className="fixed inset-0 z-50 bg-[#0B1120]/65 backdrop-blur-sm flex items-center justify-center p-4"
+        >
+          <div className="w-full max-w-md bg-white dark:bg-[#1E293B] border border-[#E2E8F0] dark:border-slate-700 rounded-3xl p-6 shadow-2xl space-y-4">
+            <div className="flex items-start gap-3">
+              <span className="w-10 h-10 rounded-xl bg-amber-50 dark:bg-amber-950/50 text-[#D97706] dark:text-[#F59E0B] flex items-center justify-center shrink-0">
+                <AlertTriangle className="w-5 h-5" aria-hidden="true" />
+              </span>
+              <div className="min-w-0">
+                <h2
+                  id="duplicate-checkin-title"
+                  className="text-lg font-bold text-[#0F172A] dark:text-white"
+                >
+                  {t.checkIn.duplicateTitle}
+                </h2>
+                <p className="mt-1 text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
+                  {t.checkIn.duplicateMessage}
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-3 pt-1">
+              <button
+                type="button"
+                onClick={() => setPendingDuplicate(null)}
+                className="flex-1 min-h-[46px] px-4 py-2.5 rounded-xl border border-[#E2E8F0] dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 active:scale-[0.98] font-semibold text-sm transition-all cursor-pointer"
+              >
+                {t.checkIn.duplicateCancel}
+              </button>
+
+              <button
+                type="button"
+                disabled={submitting}
+                onClick={() => void performCheckIn(pendingDuplicate)}
+                className="flex-1 min-h-[46px] px-4 py-2.5 rounded-xl bg-[#0F172A] hover:bg-slate-800 dark:bg-[#F59E0B] dark:hover:bg-amber-400 active:scale-[0.98] disabled:opacity-60 text-white dark:text-[#0F172A] font-bold text-sm shadow-sm transition-all cursor-pointer"
+              >
+                {t.checkIn.duplicateAddAnyway}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

@@ -14,6 +14,7 @@ export interface LibrarySettings {
   currency: string;
   universities: string[];
   pinHash: string;
+  appsScriptUrl?: string;
 }
 
 export interface DirectoryStudent {

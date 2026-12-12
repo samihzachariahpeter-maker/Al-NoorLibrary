@@ -58,6 +58,7 @@ service cloud.firestore {
           'currency',
           'universities',
           'pinHash',
+          'appsScriptUrl',
           'currentDayKey',
           'createdAt',
           'updatedAt'
@@ -82,6 +83,7 @@ service cloud.firestore {
         (data.universities.size() == 0 || (data.universities[0] is string && data.universities[0].size() <= 120)) &&
         data.pinHash is string &&
         data.pinHash.size() <= 64 &&
+        (!('appsScriptUrl' in data) || (data.appsScriptUrl is string && data.appsScriptUrl.size() <= 512)) &&
         (!('currentDayKey' in data) || (data.currentDayKey is string && data.currentDayKey.size() == 10 && data.currentDayKey.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$'))) &&
         data.createdAt is timestamp &&
         data.updatedAt is timestamp;
@@ -272,6 +274,7 @@ service cloud.firestore {
             'currency',
             'universities',
             'pinHash',
+            'appsScriptUrl',
             'currentDayKey',
             'updatedAt'
           ])
@@ -342,6 +345,17 @@ service cloud.firestore {
                 'paymentMethod',
                 'bankakRef',
                 'amountPaid',
+                'updatedAt'
+              ])
+            ) ||
+            // Action 4: Edit active student details (Name, University, Phone)
+            (
+              existing().status == 'active' &&
+              incoming().status == 'active' &&
+              incoming().diff(existing()).affectedKeys().hasOnly([
+                'studentName',
+                'university',
+                'phone',
                 'updatedAt'
               ])
             )

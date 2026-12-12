@@ -19,6 +19,7 @@ export const BLUEPRINT_LIMITS = {
   MAX_SEATS_MIN: 1,
   MAX_SEATS_MAX: 2000,
   MAX_AMOUNT: 10000000,
+  APPS_SCRIPT_URL_MAX: 512,
   ID_PATTERN: /^[a-zA-Z0-9_-]{1,128}$/,
 } as const;
 
@@ -96,6 +97,7 @@ export const DEFAULT_SETTINGS: LibrarySettings = {
   currency: 'SDG',
   universities: [...DEFAULT_UNIVERSITIES],
   pinHash: '',
+  appsScriptUrl: '',
 };
 
 export function createSampleSessions(now: number = Date.now()): StudentSession[] {
@@ -632,5 +634,60 @@ export function buildDirectoryPayload(
     lastVisitAt: Math.max(1, Math.floor(entry.lastVisitAt)),
     visitCount: Math.max(1, Math.floor(entry.visitCount)),
   };
+}
+
+export function hasActiveDuplicateName(
+  sessions: Pick<StudentSession, 'studentName' | 'status'>[],
+  candidateName: string,
+): boolean {
+  const target = normalizeStudentKey(candidateName);
+  if (!target) return false;
+  return sessions.some(
+    (s) => s.status === 'active' && normalizeStudentKey(s.studentName) === target,
+  );
+}
+
+export function isValidAppsScriptUrl(url: string): boolean {
+  const trimmed = url.trim();
+  if (!trimmed) return false;
+  try {
+    const parsed = new URL(trimmed);
+    return parsed.protocol === 'https:' || parsed.protocol === 'http:';
+  } catch {
+    return false;
+  }
+}
+
+export type AppsScriptSyncPayload =
+  | {
+      action: 'edit';
+      id: string;
+      name: string;
+      university: string;
+      phone: string;
+    }
+  | {
+      action: 'delete';
+      id: string;
+    };
+
+export async function postToAppsScript(
+  appsScriptUrl: string | undefined,
+  payload: AppsScriptSyncPayload,
+): Promise<boolean> {
+  if (!appsScriptUrl || !isValidAppsScriptUrl(appsScriptUrl)) return false;
+  try {
+    await fetch(appsScriptUrl.trim(), {
+      method: 'POST',
+      mode: 'no-cors',
+      headers: {
+        'Content-Type': 'text/plain;charset=utf-8',
+      },
+      body: JSON.stringify(payload),
+    });
+    return true;
+  } catch {
+    return false;
+  }
 }
 
