@@ -1,0 +1,307 @@
+{
+  "entities": {
+    "LibrarySettings": {
+      "title": "LibrarySettings",
+      "description": "Configuration and pricing settings for a study library cashier workspace.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of the authenticated library owner/cashier."
+        },
+        "maxSeats": {
+          "type": "number",
+          "description": "Maximum seat capacity for the study hall (1 to 2000)."
+        },
+        "pricingMode": {
+          "type": "string",
+          "enum": ["flat", "hourly"],
+          "description": "Whether students are billed a flat daily fee or an hourly rate."
+        },
+        "priceAmount": {
+          "type": "number",
+          "description": "Fee amount in the configured currency."
+        },
+        "currency": {
+          "type": "string",
+          "maxLength": 16,
+          "description": "Currency display symbol (e.g. SDG)."
+        },
+        "universities": {
+          "type": "array",
+          "description": "Quick-tap university presets (up to 20 entries)."
+        },
+        "pinHash": {
+          "type": "string",
+          "maxLength": 64,
+          "description": "Optional hashed 4-digit cashier PIN for locking Settings and Close Day."
+        },
+        "currentDayKey": {
+          "type": "string",
+          "maxLength": 16,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+          "description": "Active business day key in YYYY-MM-DD format."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when library profile was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the last settings update."
+        }
+      },
+      "required": [
+        "ownerId",
+        "maxSeats",
+        "pricingMode",
+        "priceAmount",
+        "currency",
+        "universities",
+        "pinHash",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "StudentSession": {
+      "title": "StudentSession",
+      "description": "An active or completed student check-in record for the study library.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of the authenticated library owner."
+        },
+        "studentName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Full name of the student."
+        },
+        "university": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "University or institution name."
+        },
+        "seatNumber": {
+          "type": "string",
+          "maxLength": 24,
+          "description": "Optional assigned seat number."
+        },
+        "phone": {
+          "type": "string",
+          "maxLength": 32,
+          "description": "Optional contact phone number (PII isolated to owner)."
+        },
+        "checkInTime": {
+          "type": "number",
+          "description": "Epoch timestamp in milliseconds of student entry."
+        },
+        "checkOutTime": {
+          "type": "number",
+          "description": "Epoch timestamp in milliseconds of checkout, or 0 while active."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["active", "completed"],
+          "description": "Current session state."
+        },
+        "paymentMethod": {
+          "type": "string",
+          "enum": ["none", "cash", "bankak", "bban"],
+          "description": "Payment method recorded at checkout."
+        },
+        "bankakRef": {
+          "type": "string",
+          "maxLength": 64,
+          "description": "Optional Bankak transaction reference number."
+        },
+        "amountPaid": {
+          "type": "number",
+          "description": "Final amount paid at checkout (0 while active)."
+        },
+        "isSample": {
+          "type": "boolean",
+          "description": "Whether this record was generated as demo sample data."
+        },
+        "dayKey": {
+          "type": "string",
+          "maxLength": 16,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+          "description": "Business day key in YYYY-MM-DD format."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Immutable server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the last update."
+        }
+      },
+      "required": [
+        "ownerId",
+        "studentName",
+        "university",
+        "seatNumber",
+        "phone",
+        "checkInTime",
+        "checkOutTime",
+        "status",
+        "paymentMethod",
+        "bankakRef",
+        "amountPaid",
+        "isSample",
+        "dayKey",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "DailyArchive": {
+      "title": "DailyArchive",
+      "description": "Immutable end-of-day cashbox summary archived when the cashier closes the day.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of the authenticated library owner."
+        },
+        "dayKey": {
+          "type": "string",
+          "maxLength": 16,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+          "description": "Closed business day key."
+        },
+        "totalCash": {
+          "type": "number",
+          "description": "Total cash collected for the day."
+        },
+        "totalBankak": {
+          "type": "number",
+          "description": "Total Bankak transfers collected for the day."
+        },
+        "totalBban": {
+          "type": "number",
+          "description": "Total BBAN transfers collected for the day."
+        },
+        "grandTotal": {
+          "type": "number",
+          "description": "Combined daily revenue."
+        },
+        "totalStudents": {
+          "type": "number",
+          "description": "Total completed student checkouts for the day."
+        },
+        "currency": {
+          "type": "string",
+          "maxLength": 16,
+          "description": "Currency symbol at time of close."
+        },
+        "closedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Immutable server timestamp when day was closed."
+        }
+      },
+      "required": [
+        "ownerId",
+        "dayKey",
+        "totalCash",
+        "totalBankak",
+        "grandTotal",
+        "totalStudents",
+        "currency",
+        "closedAt"
+      ]
+    },
+    "StudentDirectoryEntry": {
+      "title": "StudentDirectoryEntry",
+      "description": "Persistent returning student directory entry used for fast check-in autocomplete.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of the authenticated library owner."
+        },
+        "studentName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Full name of the returning student."
+        },
+        "university": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Most recent university selected for this student."
+        },
+        "phone": {
+          "type": "string",
+          "maxLength": 32,
+          "description": "Saved contact phone number if provided (PII isolated to owner)."
+        },
+        "lastVisitAt": {
+          "type": "number",
+          "description": "Epoch timestamp in milliseconds of most recent check-in."
+        },
+        "visitCount": {
+          "type": "number",
+          "description": "Total recorded check-ins for this student."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last update."
+        }
+      },
+      "required": [
+        "ownerId",
+        "studentName",
+        "university",
+        "phone",
+        "lastVisitAt",
+        "visitCount",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/libraries/{ownerId}": {
+      "schema": {
+        "$ref": "#/entities/LibrarySettings"
+      },
+      "description": "Owner-private library configuration and pricing rules."
+    },
+    "/libraries/{ownerId}/sessions/{sessionId}": {
+      "schema": {
+        "$ref": "#/entities/StudentSession"
+      },
+      "description": "Active and completed student check-in records for a library."
+    },
+    "/libraries/{ownerId}/archives/{archiveId}": {
+      "schema": {
+        "$ref": "#/entities/DailyArchive"
+      },
+      "description": "Immutable closed-day cashbox summaries for a library."
+    },
+    "/libraries/{ownerId}/students/{studentId}": {
+      "schema": {
+        "$ref": "#/entities/StudentDirectoryEntry"
+      },
+      "description": "Owner-private returning student directory preserved across Close Day."
+    }
+  }
+}

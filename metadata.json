@@ -1,0 +1,6 @@
+{
+  "name": "Al-Noor Study Library / مكتبة النور",
+  "description": "Fast, mobile-first bilingual study library cashier application for student check-ins, live seat capacity, QR self-check-in, and Cash or Bankak checkouts.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
